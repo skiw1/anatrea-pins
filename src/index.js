@@ -1,3 +1,12 @@
+import { normalizeRanges, editAreaRanges } from './area-ranges.js';
+export { editAreaRanges };
+export { createPracticeAttempt, summarizePractice } from './practice.js';
+
+export function findAreaPin(pins, anchor) {
+  return anchor && pins.findLast(pin => pin.area && pin.anchor.mesh === anchor.mesh &&
+    pin.area.triangleRanges.some(([lo, hi]) => anchor.triangle >= lo && anchor.triangle <= hi)) || null;
+}
+
 function nonemptyText(value, field) {
   if (typeof value !== 'string' || !value.trim()) throw new TypeError(`${field} must be non-empty text.`);
   return value.trim();
@@ -33,14 +42,31 @@ function validatePin(pin) {
   if (!pin || typeof pin.inExam !== 'boolean' || !Array.isArray(pin.answers)) {
     throw new TypeError('A pin needs an answer list and an inExam flag.');
   }
-  return {
+  const validated = {
     id: nonemptyText(pin.id, 'Pin ID'),
     label: nonemptyText(pin.label, 'Pin label'),
     answers: [...new Set(pin.answers.map(answer => nonemptyText(answer, 'Accepted answer')))],
     inExam: pin.inExam,
     anchor: validateAnchor(pin.anchor)
   };
+  if (pin.area !== undefined) {
+    const triangleRanges = normalizeRanges(pin.area?.triangleRanges);
+    const face = validated.anchor.triangle;
+    if (!triangleRanges.some(([lo, hi]) => lo <= face && face <= hi)) {
+      throw new RangeError('An area pin must lie on a painted triangle.');
+    }
+    validated.area = { triangleRanges };
+    if (pin.area.color !== undefined) {
+      if (typeof pin.area.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(pin.area.color)) {
+        throw new TypeError('Area color must be a six-digit hex color.');
+      }
+      validated.area.color = pin.area.color.toLowerCase();
+    }
+  }
+  return validated;
 }
+
+const projectVersion = pins => pins.some(pin => pin.area) ? 2 : 1;
 
 export function createProject(modelId, { pins = [], exam = { count: 20, secondsPerPin: 30 } } = {}) {
   const validatedPins = Array.from(pins, validatePin);
@@ -48,7 +74,7 @@ export function createProject(modelId, { pins = [], exam = { count: 20, secondsP
     throw new TypeError('Pin IDs must be unique.');
   }
   return {
-    version: 1,
+    version: projectVersion(validatedPins),
     modelId: nonemptyText(modelId, 'Model ID'),
     pins: validatedPins,
     exam: {
@@ -60,7 +86,8 @@ export function createProject(modelId, { pins = [], exam = { count: 20, secondsP
 
 export function parseProject(json) {
   const data = JSON.parse(json);
-  if (data?.version !== 1 || !Array.isArray(data.pins) || !data.exam) {
+  if (![1, 2].includes(data?.version) || !Array.isArray(data.pins) || !data.exam ||
+      (data.version === 1 && data.pins.some(pin => pin?.area !== undefined))) {
     throw new TypeError('Unsupported pin project format.');
   }
   return createProject(data.modelId, data);
@@ -76,11 +103,12 @@ export function upsertPin(project, pin) {
   const index = pins.findIndex(entry => entry.id === updated.id);
   if (index === -1) pins.push(updated);
   else pins[index] = updated;
-  return { ...project, pins };
+  return { ...project, version: projectVersion(pins), pins };
 }
 
 export function removePin(project, id) {
-  return { ...project, pins: project.pins.filter(pin => pin.id !== id) };
+  const pins = project.pins.filter(pin => pin.id !== id);
+  return { ...project, version: projectVersion(pins), pins };
 }
 
 export function createExam(project, { now = () => performance.now(), random = Math.random } = {}) {

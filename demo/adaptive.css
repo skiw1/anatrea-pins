@@ -1,0 +1,74 @@
+@media(min-width:761px) and (max-width:980px){
+ :root{--shelf:320px}
+ .workflow button{min-width:55px;padding-inline:8px}
+ .identity{gap:4px;padding-inline:10px}.header-tools{padding-inline:6px}
+}
+@media(max-width:760px){
+ :root{--gutter:10px;--top:max(10px,env(safe-area-inset-top));--bottom:max(9px,env(safe-area-inset-bottom));--dock:64px;
+ --sheet-bottom:calc(var(--bottom) + var(--dock) + 8px);--sheet-height:124px;--sheet-pad:16px}
+ .sheet-expanded{--sheet-height:min(70dvh,calc(100dvh - var(--sheet-bottom) - var(--top) - 232px))}
+ .identity{max-width:54vw;padding:4px 12px;min-height:44px}
+ .identity>.icon{width:20px;height:20px}
+ .header-tools{padding-inline:8px 2px}
+ .workflow{top:auto;bottom:var(--bottom);width:min(calc(100% - 24px),470px);padding:4px 6px}
+ .workflow button{flex-direction:column;gap:2px;min-width:0;min-height:54px;width:100%;padding:4px 0;font-size:12px}
+ .workflow button .icon{display:block;width:19px;height:19px}
+ .segment-indicator{inset-block:0}
+ .sidebar{top:auto;bottom:var(--sheet-bottom);left:var(--gutter);right:var(--gutter);width:auto;height:var(--sheet-height);max-height:none;--panel-radius:24px}
+ .sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:1px 10px 0 16px;min-height:54px;gap:8px}
+ #grabber{border-radius:8px;padding:13px 0 3px;text-align:left;justify-content:flex-start;background:none;touch-action:none;flex:1}
+ #grabber i{position:absolute;width:34px;height:4px;border-radius:4px;background:var(--g1);top:6px;left:calc(50% - 17px)}
+ #grabber strong{font-size:20px;letter-spacing:-.04em}
+ #peek-action{font-size:13px;min-height:44px}
+ #sheet-content{flex:1;min-height:0;padding:0 16px 14px}
+ body:not(.sheet-expanded) #sheet-content{display:none}
+ .sheet-expanded #peek-action{display:none}
+ .sheet-expanded #grabber{width:100%}
+ .panel-title{display:none}
+ .model-credit{margin-top:auto;padding:5px 16px 7px;line-height:1.35}
+ .model-credit a{display:inline;padding-block:2px}
+ #framing,body:has(#part-selection:not([hidden])) #framing{top:calc(var(--top) + 53px);right:var(--gutter);left:var(--gutter);bottom:calc(var(--sheet-bottom) + var(--sheet-height) + 56px)}
+ .stage-controls,.view-actions,.part-selection{bottom:calc(var(--sheet-bottom) + var(--sheet-height) + 6px)}
+ .stage-controls{max-width:calc(100% - 120px);font-size:12px;padding:4px 10px;line-height:1.25}
+ .stage-controls .icon{display:none}
+ .view-actions{right:var(--gutter);gap:4px}
+ .part-selection{left:var(--gutter);transform:none;max-width:calc(100% - 116px);padding:2px 3px 2px 9px;gap:4px}
+ .part-selection button{font-size:12px;padding:4px 10px;flex-shrink:0}
+ body:has(#part-selection:not([hidden])) .stage-controls{display:none}
+ .exam-mode{--sheet-bottom:var(--bottom)}
+ .exam-mode .stage-controls{display:none}
+ .exam-mode #framing{bottom:calc(var(--sheet-bottom) + var(--sheet-height) + 8px)}
+}
+@media(max-width:760px) and (max-height:620px){
+ .sheet-expanded{--sheet-height:max(135px,45dvh)}
+ .sheet-expanded .stage-controls,.sheet-expanded .view-actions{visibility:hidden}
+ .sheet-expanded #framing{bottom:calc(var(--sheet-bottom) + var(--sheet-height) + 4px)}
+}
+.exam-mode #reset-view{display:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .glass,.lightweight,.pin-callout,.view-actions button{background:var(--surface)}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .glass,.lightweight,.pin-callout,.view-actions button{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .glass::before{display:none}
+}
+@media(prefers-contrast:more){
+ :root{--readable:var(--label);--line:var(--label);--rim:var(--label)}
+ .glass,.lightweight,.view-actions button,.pin-callout{border-width:1.5px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(forced-colors:active){
+ .glass,.lightweight,.pin-callout,.view-actions button,.segment-indicator,button,select,input,textarea,.button{border:1px solid CanvasText;background:Canvas;color:CanvasText;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+ .glass::before{display:none}
+ button[aria-current=step],button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+ input[type=checkbox]{appearance:auto}
+ input[type=checkbox]::before{display:none}
+}
+
+@media(max-width:760px) {
+ .sheet-expanded .stage-controls,.sheet-expanded .view-actions{display:none}
+ .sheet-expanded #framing,.sheet-expanded:has(#part-selection:not([hidden])) #framing{bottom:calc(var(--sheet-bottom) + var(--sheet-height) + 10px)}
+ .sheet-expanded:has(#part-selection:not([hidden])) #framing{bottom:calc(var(--sheet-bottom) + var(--sheet-height) + 58px)}
+ .sheet-expanded.exam-mode #framing{bottom:calc(var(--sheet-bottom) + var(--sheet-height) + 8px)}
+ .model-credit{padding:0 12px 4px}
+}

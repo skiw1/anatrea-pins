@@ -2,110 +2,215 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Anatrea Pins</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Anatrea Pins · Glass</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./adaptive.css">
   <script type="importmap">
     {"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/","anatrea-pins/sample-data":"./sample-data.js"}}
   </script>
 </head>
 <body>
   <header class="masthead">
-    <a class="brand" href="./">Anatrea Pins</a>
-    <div class="actions" id="files">
-      <select id="model-choice" aria-label="Sample model" data-sk-label="Ukážkový model">
-        <option value="bone" data-sk="Stehenná kosť">Femur</option>
-        <option value="assembly" data-sk="Kosti v oblasti kolena">Knee bones</option>
-        <option value="bearing" data-sk="Prírubové ložisko">Flanged bearing</option>
-        <option value="custom" hidden data-sk="Vlastný model">Custom model</option>
-      </select>
-      <label class="button upload"><span data-sk="Otvoriť GLB">Open GLB</span> <input id="model-file" type="file" accept=".glb,model/gltf-binary"></label>
-      <label class="button upload"><span data-sk="Načítať JSON">Import JSON</span> <input id="pin-file" type="file" accept=".json,application/json"></label>
-      <button id="reopen-editor" type="button" hidden data-sk="Úprava pinov">Edit pins</button>
-    </div>
-    <select id="language" aria-label="Language" data-sk-label="Jazyk">
+    <div class="identity glass"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#pin"></use></svg><div><h1 class="app-title">Anatrea Pins</h1><span id="model-name">Flanged bearing</span></div></div>
+    <nav id="workflow" class="workflow glass" aria-label="Editor steps" data-sk-label="Kroky editora">
+      <ol><li class="segment-indicator" aria-hidden="true"></li>
+        <li><button type="button" data-step="model-step" aria-controls="model-step" aria-current="step"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#box"></use></svg><span data-sk="Model">Model</span></button></li>
+        <li><button type="button" data-step="parts-step" aria-controls="parts-step"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#layers"></use></svg><span data-sk="Časti">Parts</span></button></li>
+        <li><button type="button" data-step="pins-step" aria-controls="pins-step"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#pin"></use></svg><span data-sk="Piny">Pins</span></button></li>
+        <li><button type="button" data-step="test-settings-panel" aria-controls="test-settings-panel"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#list-checks"></use></svg><span data-sk="Test">Test</span></button></li>
+        <li><button type="button" data-step="export-step" aria-controls="export-step"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#download"></use></svg><span data-sk="Export">Export</span></button></li>
+      </ol>
+    </nav>
+    <div class="header-tools glass"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#globe"></use></svg><select id="language" aria-label="Language" data-sk-label="Jazyk">
       <option value="en" selected>English</option>
       <option value="sk">Slovenčina</option>
     </select>
+    <button type="button" id="toggle-inspector" aria-controls="glass-inspector" aria-expanded="true" aria-label="Inspector" data-sk-label="Panel nástrojov" title="Inspector"><svg class="icon" aria-hidden="true"><use href="./assets/icons/tools.svg#panels-top-left"></use></svg></button>
+    <a class="repo-link" href="https://github.com/skiw1/anatrea-pins" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#github"></use></svg></a></div>
   </header>
   <main>
+
     <div class="workspace">
-      <section class="model-pane" aria-label="3D model">
-        <div id="viewport">
-          <strong id="model-name" class="viewer-title">Femur</strong>
-          <div id="scene"></div>
-          <div class="viewer-hint" data-sk="Potiahni pre otočenie. Kolieskom priblížiš.">Drag to rotate. Scroll to zoom.</div>
+      <section class="model-pane" aria-label="3D model" data-sk-label="3D model">
+
+        <div class="stage-controls lightweight"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#focus"></use></svg>
+          <span id="orbit-hint" data-sk="Otáčaj ťahaním · priblíž kolieskom alebo gestom">Drag to rotate · Scroll or pinch to zoom</span>
+          <span id="paint-hint" hidden data-sk="Otáčaj ťahaním pravým tlačidlom alebo dvoma prstami. Priblíž kolieskom alebo roztiahnutím prstov.">Right-drag or drag with two fingers to rotate. Scroll or pinch to zoom.</span>
+          <button id="area-navigation" type="button" hidden>Rotate model</button>
         </div>
-        <div class="separation-tools" id="separation-tools" hidden>
-          <label for="explosion" data-sk="Oddelenie častí">Exploded view</label>
-          <input id="explosion" type="range" min="0" max="100" step="1" value="0">
-          <output id="explosion-value" for="explosion">0%</output>
-          <label class="checkbox"><input id="explode-selected" type="checkbox">
-            <span data-sk="Iba označené časti">Selected parts only</span>
-          </label>
+        <div class="view-actions">
+          <button type="button" id="reset-view" aria-label="Reset view" data-sk-label="Obnoviť pohľad" title="Reset view"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#rotate-ccw"></use></svg></button>
+          <button type="button" id="fullscreen" hidden aria-label="Full screen" data-sk-label="Celá obrazovka" title="Full screen"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#maximize"></use></svg></button>
         </div>
-        <details id="structure-panel">
-          <summary><span data-sk="Štruktúry modelu">Model structures</span> <span id="structure-count"></span></summary>
-          <div class="structure-tools">
-            <input id="structure-search" type="search" aria-label="Search model parts" placeholder="Search the model…" data-sk-label="Hľadať časti modelu" data-sk-placeholder="Hľadať v modeli…">
-            <button id="isolate-parts" type="button" disabled data-sk="Izolovať označené">Isolate selected</button>
-            <button id="hide-parts" type="button" disabled data-sk="Skryť označené">Hide selected</button>
-            <button id="restore-parts" type="button" disabled data-sk="Zobraziť všetky">Show all</button>
-          </div>
-          <ul id="structure-list"></ul>
-        </details>
+        <div id="viewport"><div class="load-skeleton" aria-hidden="true" hidden><i></i><i></i><i></i></div>
+          <div id="scene" role="group" aria-label="Interactive 3D model" data-sk-label="Interaktívny 3D model"></div>
+          <div id="framing"><div id="view-frame"></div><div id="pin-label-layer" hidden></div></div>
+        </div>
+        <div class="part-selection lightweight" id="part-selection" hidden>
+          <div id="part-selection-name" role="status"></div>
+          <button id="add-part-pin" type="button" data-sk="Pridať polohu pinu">Add pin position</button>
+          <button id="edit-area" type="button" hidden data-sk="Upraviť oblasť">Edit area</button>
+        </div>
       </section>
-      <section class="sidebar" aria-label="Pin editor and test" data-sk-label="Úprava pinov a test">
+      <section id="glass-inspector" class="sidebar glass" aria-label="Editor and test" data-sk-label="Editor a test">
+        <div class="sheet-head"><button id="grabber" type="button" aria-controls="sheet-content" aria-expanded="false" aria-label="Expand inspector" data-sk-label="Rozbaliť panel"><i aria-hidden="true"></i><strong id="sheet-title"></strong></button><button type="button" id="peek-action" class="primary"></button></div>
+        <div id="sheet-content"><p id="status" role="status"></p>
         <section id="editing">
-          <section class="panel" id="pin-panel" aria-labelledby="pin-panel-title">
-            <div class="panel-heading">
-              <h1 id="pin-panel-title" data-sk="Úprava pinov">Edit pins</h1>
-              <button id="close-editor" type="button" aria-label="Close editor" data-sk-label="Zavrieť editor">×</button>
+          <details class="panel workflow-panel" id="model-step" name="workflow" open><summary hidden></summary><h2 class="panel-title"><span data-sk="Výber modelu">Choose a model</span></h2>
+            <div class="panel-content">
+              <div class="model-files" id="files">
+                <label class="sr-only" for="model-choice" data-sk="Ukážkový model">Sample model</label>
+                <select hidden id="model-choice" aria-label="Sample model" data-sk-label="Ukážkový model">
+                  <option value="bone" data-sk="Stehenná kosť">Femur</option>
+                  <option value="assembly" data-sk="Kosti v oblasti kolena">Knee bones</option>
+                  <option selected value="bearing" data-sk="Prírubové ložisko">Flanged bearing</option>
+                  <option value="custom" hidden data-sk="Vlastný model">Custom model</option>
+                </select>
+                <div class="samples" role="group" aria-label="Sample models" data-sk-label="Ukážkové modely"><button type="button" class="sample-row" data-sample="bearing" aria-pressed="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#box"></use></svg><span data-sk="Prírubové ložisko">Flanged bearing</span><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#check"></use></svg></button><button type="button" class="sample-row" data-sample="assembly" aria-pressed="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#layers"></use></svg><span data-sk="Kosti v oblasti kolena">Knee bones</span><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#check"></use></svg></button><button type="button" class="sample-row" data-sample="bone" aria-pressed="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#bone"></use></svg><span data-sk="Stehenná kosť">Femur</span><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#check"></use></svg></button></div><div class="inventory">
+                  <button type="button" id="go-parts"><span data-sk="Časti modelu">Model parts</span><span id="mesh-total"></span></button>
+                  <button type="button" id="go-pins"><span data-sk="Uložené piny">Saved pins</span><span id="pin-total"></span></button>
+                </div>
+                <label class="button primary upload"><svg class="icon" aria-hidden="true" focusable="false"><use href="./assets/icons/tools.svg#folder-open"></use></svg><span data-sk="Otvoriť vlastný GLB">Open a GLB file</span> <input id="model-file" aria-label="Open a GLB file" data-sk-label="Otvoriť vlastný GLB" type="file" accept=".glb,model/gltf-binary"></label>
+              </div>
             </div>
-            <label class="field"><span data-sk="Štruktúra">Structure</span> <input id="pin-search" type="search" placeholder="Search by name…" data-sk-placeholder="Hľadať názov…"></label>
-            <select id="pin-picker" aria-label="Choose structure" data-sk-label="Vyber štruktúru"><option value="" data-sk="Vyber štruktúru">Choose structure</option></select>
-            <button id="new-pin" type="button" data-sk="Pridať pin">Add pin</button>
-            <form id="pin-form" hidden>
-              <label class="field"><span data-sk="Názov">Name</span> <input id="pin-label" required maxlength="160" placeholder="e.g. Caput femoris" data-sk-placeholder="Napr. Caput femoris"></label>
-              <label class="field"><span data-sk="Ďalšie uznávané odpovede">Other accepted answers</span> <textarea id="pin-answers" rows="2" placeholder="One answer per line" data-sk-placeholder="Každá odpoveď na nový riadok"></textarea></label>
-              <label class="checkbox"><input id="pin-include" type="checkbox" checked> <span data-sk="Zaradiť do praktických testov">Include in practical tests</span></label>
-              <div class="actions">
-                <button id="place-pin" type="button" aria-pressed="false">Place on model</button>
-                <button class="primary" id="save-pin" type="submit" disabled data-sk="Uložiť a overiť">Save and verify</button>
+          </details>
+          <details class="panel workflow-panel" id="parts-step" name="workflow"><summary hidden></summary><h2 class="panel-title"><span data-sk="Časti a rozloženie">Parts and exploded view</span></h2>
+            <div class="panel-content parts-content">
+              <div class="separation-tools" id="separation-tools" hidden>
+                <label for="explosion" data-sk="Oddelenie častí">Exploded view</label>
+                <input id="explosion" type="range" min="0" max="100" step="1" value="0">
+                <output id="explosion-value" for="explosion">0%</output>
+                <label class="explosion-direction"><span data-sk="Smer">Direction</span>
+                  <select id="explosion-direction">
+                    <option value="auto" data-sk="Automaticky">Automatic</option>
+                    <option value="+x">+X</option><option value="-x">−X</option>
+                    <option value="+y">+Y</option><option value="-y">−Y</option>
+                    <option value="+z">+Z</option><option value="-z">−Z</option>
+                    <option value="radial" data-sk="Od stredu">Radial</option>
+                    <option value="part-axis" data-sk="Po osi časti">Along each part’s axis</option>
+                  </select>
+                </label>
+                <button id="reset-explosion" type="button" data-sk="Obnoviť rozloženie">Reset</button>
               </div>
-              <div class="actions">
-                <button id="cancel-pin" type="button" data-sk="Zrušiť návrh">Discard changes</button>
-                <button class="quiet" id="delete-pin" type="button" data-sk="Odstrániť pin">Delete pin</button>
-              </div>
-              <details id="pin-history" hidden>
-                <summary data-sk="Predchádzajúce polohy">Previous positions</summary>
-                <select id="history-picker" aria-label="Previous position" data-sk-label="Predchádzajúca poloha"></select>
-                <button id="restore-position" type="button" data-sk="Použiť polohu v návrhu">Use position in draft</button>
+              <details id="detected-parts-panel">
+                <summary><span data-sk="Rozpoznané časti">Detected parts</span> <span id="detected-parts-count"></span></summary>
+                <label class="checkbox split-parts"><input id="split-parts" type="checkbox">
+                  <span data-sk="Zobraziť nespojené kusy samostatne">Show disconnected pieces separately</span>
+                </label>
+                <p class="parts-hint" data-sk="Začiarknuté časti sa pohybujú, ostatné zostávajú na mieste.">Checked parts move. Unchecked parts stay in place.</p>
+                <ul id="detected-parts-list"></ul>
               </details>
-            </form>
-            <div class="actions">
-              <button id="export" type="button" data-sk="Stiahnuť polohy">Download pins</button>
+              <details id="structure-panel">
+                <summary><span data-sk="Viditeľnosť častí">Part visibility</span> <span id="structure-count"></span></summary>
+                <div class="structure-tools">
+                  <input id="structure-search" type="search" aria-label="Search model parts" placeholder="Search the model…" data-sk-label="Hľadať časti modelu" data-sk-placeholder="Hľadať v modeli…">
+                  <button id="isolate-parts" type="button" disabled data-sk="Izolovať označené">Isolate selected</button>
+                  <button id="hide-parts" type="button" disabled data-sk="Skryť označené">Hide selected</button>
+                  <button id="restore-parts" type="button" disabled data-sk="Zobraziť všetky">Show all</button>
+                </div>
+                <ul id="structure-list"></ul>
+              </details>
             </div>
-            <p id="placement-status">Choose a structure or add a pin.</p>
-          </section>
-          <details class="panel" id="test-settings-panel">
-            <summary data-sk="Praktický test">Practical test</summary>
-            <form id="exam-settings">
-              <div class="settings">
-                <label class="field"><span data-sk="Počet pinov">Number of pins</span> <input id="exam-count" type="number" min="1" max="1000" required></label>
-                <label class="field"><span data-sk="Sekundy na pin">Seconds per pin</span> <input id="exam-time" type="number" min="1" max="3600" required></label>
+          </details>
+          <details class="panel workflow-panel" id="pins-step" name="workflow"><summary hidden></summary><h2 class="panel-title"><span data-sk="Piny">Pins</span></h2>
+            <div class="panel-content">
+              <div class="actions pin-import">
+                <label class="button upload"><span data-sk="Načítať JSON">Import JSON</span> <input id="pin-file" type="file" accept=".json,application/json"></label>
+                <button id="reopen-editor" type="button" hidden data-sk="Upraviť piny">Edit pins</button>
               </div>
-              <button class="primary" type="submit" data-sk="Spustiť test">Start test</button>
-            </form>
+              <section id="pin-panel">
+                <details class="marker-options">
+                  <summary data-sk="Vzhľad pinov">Pin appearance</summary>
+                  <label class="checkbox"><input type="checkbox" id="dynamic-labels"><span data-sk="Dynamické popisky">Dynamic labels</span></label>
+                  <p data-sk="Vlastný GLB sa použije na všetky piny v tejto relácii. Hrot má byť dole a hlavička hore (+Y).">Use a custom GLB for all pins in this session. Place the tip at the bottom and the head upwards (+Y).</p>
+                  <div class="actions">
+                    <label class="button upload"><span data-sk="Importovať model pinu">Import pin model</span><input id="marker-file" type="file" accept=".glb"></label>
+                    <button id="reset-marker" type="button" disabled data-sk="Predvolený pin">Default pin</button>
+                    <small id="marker-name"></small>
+                  </div>
+                </details>
+                <label class="field"><span data-sk="Nájsť pin">Find a pin</span> <input id="pin-search" type="search" placeholder="Search by name…" data-sk-placeholder="Hľadať názov…"></label>
+                <select id="pin-picker" aria-label="Choose a pin" data-sk-label="Vyber pin"><option value="" data-sk="Vyber pin">Choose a pin</option></select>
+                <div class="actions pin-actions">
+                  <button class="primary" id="new-pin" type="button" data-sk="Pridať pin">Add pin</button>
+                  <button id="new-area" type="button" data-sk="Pridať oblasť">Add area</button>
+                  <button id="close-editor" type="button" data-sk="Zavrieť editor pinov">Close pin editor</button>
+                </div>
+                <form id="pin-form" hidden>
+                  <fieldset id="area-tools" hidden>
+                    <legend data-sk="Maľovanie oblasti">Paint area</legend>
+                    <label class="field"><span data-sk="Farba zvýraznenia">Highlight color</span>
+                      <input id="area-color" type="color" value="#ed336b">
+                    </label>
+                    <label class="field"><span data-sk="Nástroj">Tool</span>
+                      <select id="area-tool">
+                        <option value="brush" data-sk="Štetec">Brush</option>
+                        <option value="smooth" data-sk="Hladká plocha">Smooth surface</option>
+                        <option value="erase" data-sk="Guma">Eraser</option>
+                      </select>
+                    </label>
+                    <label class="field" id="radius-field"><span data-sk="Polomer štetca (% veľkosti modelu)">Brush radius (% of model size)</span>
+                      <input id="area-radius" type="range" min=".25" max="10" step=".25" value="2"><output for="area-radius">2%</output>
+                    </label>
+                    <label class="field" id="angle-field" hidden><span data-sk="Maximálny uhol">Maximum angle</span>
+                      <input id="area-angle" type="range" min="0" max="90" value="20"><output for="area-angle">20°</output>
+                    </label>
+                    <div class="actions">
+                      <button type="button" id="area-undo" data-sk="Späť">Undo</button>
+                      <button type="button" id="area-redo" data-sk="Zopakovať">Redo</button>
+                    </div>
+                    <label class="checkbox"><input id="area-glow" type="checkbox"><span data-sk="Jemná žiara okraja">Soft edge glow</span></label>
+                    <small id="area-count"></small>
+                  </fieldset>
+                  <label class="field"><span data-sk="Názov">Name</span> <input id="pin-label" required maxlength="160" placeholder="e.g. Front edge" data-sk-placeholder="Napr. Predný okraj"></label>
+                  <label class="field"><span data-sk="Ďalšie uznávané odpovede">Other accepted answers</span> <textarea id="pin-answers" rows="2" placeholder="One answer per line" data-sk-placeholder="Každá odpoveď na nový riadok"></textarea></label>
+                  <label class="checkbox"><input id="pin-include" type="checkbox" checked> <span data-sk="Zaradiť do praktických testov">Include in practical tests</span></label>
+                  <div class="actions">
+                    <button id="place-pin" type="button" aria-pressed="false">Place on model</button>
+                    <button class="primary" id="save-pin" type="submit" disabled data-sk="Uložiť a overiť">Save and verify</button>
+                  </div>
+                  <div class="actions">
+                    <button id="cancel-pin" type="button" data-sk="Zrušiť návrh">Discard changes</button>
+                    <button class="quiet" id="delete-pin" type="button" data-sk="Odstrániť pin">Delete pin</button>
+                  </div>
+                  <details id="pin-history" hidden>
+                    <summary data-sk="Predchádzajúce polohy">Previous positions</summary>
+                    <select id="history-picker" aria-label="Previous position" data-sk-label="Predchádzajúca poloha"></select>
+                    <button id="restore-position" type="button" data-sk="Použiť polohu v návrhu">Use position in draft</button>
+                  </details>
+                </form>
+                <p id="placement-status">Choose a saved pin or add a new one.</p>
+              </section>
+            </div>
+          </details>
+          <details class="panel workflow-panel" id="test-settings-panel" name="workflow"><summary hidden></summary><h2 class="panel-title"><span data-sk="Test">Test</span></h2>
+            <div class="panel-content">
+              <form id="exam-settings">
+                <p id="empty-exam" hidden data-sk="Pridaj pin a zaraď ho do testu.">Add a pin and include it in the test to get started.</p>
+                <div class="settings">
+                  <label class="field"><span data-sk="Počet pinov">Number of pins</span> <input id="exam-count" type="number" min="1" max="1000" required></label>
+                  <label class="field"><span data-sk="Sekundy na pin">Seconds per pin</span> <input id="exam-time" type="number" min="1" max="3600" required></label>
+                </div>
+                <button class="primary" type="submit" data-sk="Spustiť test">Start test</button>
+              </form>
+              <div id="practice-home"><section id="practice-history"></section></div>
+            </div>
+          </details>
+          <details class="panel workflow-panel" id="export-step" name="workflow"><summary hidden></summary><h2 class="panel-title"><span data-sk="Export">Export</span></h2>
+            <div class="panel-content">
+              <p data-sk="Ulož polohy pinov a nastavenia testu do súboru JSON.">Save pin positions and test settings as JSON.</p>
+              <button class="primary" id="export" type="button" data-sk="Stiahnuť JSON">Download JSON</button>
+            </div>
           </details>
         </section>
         <section class="panel" id="exam-panel" hidden>
-          <div class="panel-heading"><h1 data-sk="Praktický test">Practical test</h1><button id="exit-exam" type="button" data-sk="Ukončiť test">End test</button></div>
+          <div class="panel-heading"><h2 data-sk="Praktický test">Practical test</h2><button id="exit-exam" type="button" data-sk="Ukončiť test">End test</button></div>
           <small id="exam-view-note" data-sk="Pohľad je upravený, aby bol pin viditeľný." hidden>View adjusted to reveal the pin.</small>
           <p id="answer-feedback" role="status" aria-atomic="true"></p>
           <form id="answer-form">
             <div class="exam-progress"><span id="question-number"></span><span id="timer"></span></div>
-            <label class="field"><span data-sk="Názov označenej štruktúry">Name the marked structure</span> <input id="answer" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span data-sk="Názov označeného miesta">Name the marked feature</span> <input id="answer" autocomplete="off" spellcheck="false"></label>
             <button class="primary" type="submit" data-sk="Odoslať odpoveď">Submit answer</button>
           </form>
           <section id="exam-results" hidden>
@@ -113,15 +218,15 @@
             <ol id="responses"></ol>
           </section>
         </section>
-        <p id="status" role="status"></p>
+        </div>
+<footer class="model-credit">
+        <span class="credit-authors"><span data-sk="Anatomické modely">Anatomical models</span> · Jan Kooloos, Eungyeol Lee et al.</span>
+        <div class="credit-links"><a href="https://ana3d.app/en/atlas/o3d-lower-limb/" target="_blank" rel="noopener">Open3DModel</a><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a><a href="../LICENSE" aria-label="Anatrea Pins and flanged bearing, MIT license" data-sk-label="Anatrea Pins a prírubové ložisko, licencia MIT">Anatrea Pins · MIT</a></div>
+      </footer>
       </section>
     </div>
-    <footer class="model-credit">
-      <span data-sk="Ukážkové modely">Demo models</span> · <a href="https://ana3d.app/en/atlas/o3d-lower-limb/" target="_blank" rel="noopener">Open3DModel</a> ·
-      Jan Kooloos, Eungyeol Lee et al. ·
-      <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>
-    </footer>
   </main>
+  <script type="module" src="./glass.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

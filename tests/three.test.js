@@ -1,11 +1,61 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { createThreeSurface } from '../src/three.js';
 import { revealExamPin } from '../demo/exam-view.js';
 
 const camera = new PerspectiveCamera(40, 1, 0.1, 50);
 camera.position.set(0, 0, 5);
+
+test('closed shells point outwards with ordinary, reversed or mixed winding', () => {
+  for (const reversed of [() => false, () => true, face => face % 2 === 0]) {
+    const geometry = new BoxGeometry();
+    for (let i = 0; i < geometry.index.count; i += 3) {
+      if (!reversed(i / 3)) continue;
+      const second = geometry.index.getX(i + 1);
+      geometry.index.setX(i + 1, geometry.index.getX(i + 2));
+      geometry.index.setX(i + 2, second);
+    }
+    const surface = createThreeSurface(new Mesh(geometry));
+    for (let triangle = 0; triangle < 12; triangle++) {
+      const pin = { mesh: 'root', triangle, weights: [0.2, 0.3, 0.5], normalSign: -1 };
+      const { point, normal } = surface.resolve(pin);
+      assert.ok(Math.abs(point.dot(normal) - 0.5) < 1e-10, `triangle ${triangle}`);
+    }
+  }
+});
+
+test('a saved pin stays perpendicular and points outwards under mirrored, non-uniform scale', () => {
+  const mesh = new Mesh(new IcosahedronGeometry(1));
+  const root = new Group();
+  root.add(mesh);
+  root.scale.set(-1.9, 0.55, 1.2);
+  mesh.rotation.set(0.5, 0.35, 0.1);
+  mesh.position.set(0.4, -0.2, 0.7);
+  const anchor = { mesh: '0', triangle: 4, weights: [0.18, 0.33, 0.49], normalSign: -1 };
+  const saved = JSON.stringify(anchor);
+  const { point, normal } = createThreeSurface(root).resolve(JSON.parse(saved));
+  const vertices = anchor.weights.map((_, corner) => mesh.localToWorld(
+    new Vector3().fromBufferAttribute(mesh.geometry.attributes.position, anchor.triangle * 3 + corner)
+  ));
+  const expected = new Vector3();
+  vertices.forEach((vertex, i) => expected.addScaledVector(vertex, anchor.weights[i]));
+  assert.ok(point.distanceTo(expected) < 1e-10);
+  assert.ok(Math.abs(normal.dot(vertices[1].clone().sub(vertices[0]))) < 1e-10);
+  assert.ok(Math.abs(normal.dot(vertices[2].clone().sub(vertices[0]))) < 1e-10);
+  assert.ok(normal.dot(point.clone().sub(mesh.getWorldPosition(new Vector3()))) > 0);
+});
+
+test('an open surface uses the side stored by the author', () => {
+  const model = new Mesh(new PlaneGeometry());
+  const surface = createThreeSurface(model);
+  const anchor = { mesh: 'root', triangle: 0, weights: [0.2, 0.3, 0.5], normalSign: -1 };
+  const backward = surface.resolve(anchor);
+  const forward = surface.resolve({ ...anchor, normalSign: 1 });
+  assert.equal(backward.normal.z, -1);
+  assert.equal(forward.normal.z, 1);
+  assert.ok(backward.point.equals(forward.point));
+});
 
 test('a practical test reveals an inner pin without isolating an unobstructed question', () => {
   const assembly = new Group();

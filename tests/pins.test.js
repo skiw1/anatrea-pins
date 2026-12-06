@@ -12,7 +12,7 @@ test('names, accepted answers, study-only pins and positions round-trip through 
   assert.deepEqual(parseProject(serializeProject(project)), project);
   assert.equal(project.pins.length, 1);
   assert.deepEqual(project.pins[0].anchor, anchor);
-  assert.throws(() => parseProject(serializeProject(project).replace('"version": 1', '"version": 2')), /format/);
+  assert.throws(() => parseProject(serializeProject(project).replace('"version": 1', '"version": 3')), /format/);
   assert.throws(() => createProject('model', { pins: [pin('1', 'A'), pin('1', 'B')] }), /unique/);
   assert.throws(() => upsertPin(project, { ...project.pins[0], anchor: { ...anchor, weights: [0.9, 0.9, 0] } }), /anchor/);
 });

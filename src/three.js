@@ -1,4 +1,9 @@
+export { createMarkerTemplate } from './three-marker.js';
+
 import { Box3, Matrix3, Matrix4, Raycaster, Triangle, Vector3 } from 'three';
+import { closedTriangleSigns, triangleTopology } from './surface-winding.js';
+import { createAreaTools } from './three-areas.js';
+import { createPartPreview } from './three-parts.js';
 
 function triangleAt(mesh, faceIndex) {
   const { attributes, index } = mesh.geometry;
@@ -121,28 +126,78 @@ export function createThreeSurface(root, { meshKey = mesh => hierarchyKey(mesh, 
   if (byKey.size === 0) throw new TypeError('The model contains no supported static meshes.');
   const originalLayers = new Map([...byKey.values()].map(mesh => [mesh, mesh.layers.mask]));
   const ray = new Raycaster();
+  const sight = new Raycaster();
   const normalMatrix = new Matrix3();
+  const winding = new WeakMap();
+  const topology = new WeakMap();
+  function topologyFor(geometry) {
+    if (!topology.has(geometry)) topology.set(geometry, triangleTopology(geometry));
+    return topology.get(geometry);
+  }
+  const preview = createPartPreview(root, byKey, explosionAxis);
   let explosion;
 
   return {
+    projectAnchors(camera, anchors) {
+      root.updateWorldMatrix(true, true);
+      camera.updateWorldMatrix(true, false);
+      const meshes = [...byKey.values()].filter(visible).flatMap(preview.objects)
+        .filter(mesh => mesh.layers.test(camera.layers));
+      const shown = new Set(meshes);
+      sight.layers.mask = camera.layers.mask;
+      return anchors.map(anchor => {
+        const { point, displayMesh } = this.resolve(anchor);
+        if (!shown.has(displayMesh)) return null;
+        const ndc = point.clone().project(camera);
+        if (![ndc.x, ndc.y, ndc.z].every(n => Number.isFinite(n) && Math.abs(n) <= 1)) return null;
+        sight.setFromCamera(ndc, camera);
+        const distance = point.distanceTo(sight.ray.origin);
+        // Camera near/far are along the view axis. Ray distances are along
+        // the oblique viewing ray. Stop just short of the contact triangle.
+        sight.near = sight.ray.origin.distanceTo(new Vector3(ndc.x, ndc.y, -1).unproject(camera));
+        sight.far = distance * (1 - 1e-6);
+        const occluded = meshes.some(mesh => sight.intersectObject(mesh, false).length > 0);
+        return { x: ndc.x, y: ndc.y, occluded };
+      });
+    },
+    areaTools(key) {
+      const mesh = byKey.get(key);
+      if (!mesh) throw new RangeError('Unknown area mesh.');
+      return createAreaTools(key, mesh, topologyFor(mesh.geometry).neighbours, triangleAt,
+        face => preview.surfaceObject(mesh, face));
+    },
     structures() {
       return Array.from(byKey, ([key, mesh]) => ({
         key,
         name: mesh.name,
-        visible: mesh.layers.mask !== 0 && visible(mesh)
+        visible: preview.mask(mesh) !== 0 && visible(mesh)
       }));
     },
     setVisibleStructures(keys) {
       const allowed = keys == null ? null : new Set(keys);
       for (const [key, mesh] of byKey) {
         // A mesh can have child meshes. Layer masks hide the mesh alone.
-        mesh.layers.mask = !allowed || allowed.has(key) ? originalLayers.get(mesh) : 0;
+        preview.setMask(mesh, !allowed || allowed.has(key) ? originalLayers.get(mesh) : 0);
       }
+    },
+    detectedParts({ split = true } = {}) {
+      return preview.parts(split);
+    },
+    detectedPartKey(anchor, { split = true } = {}) {
+      return preview.partKey(byKey.get(anchor.mesh), anchor.triangle, split);
+    },
+    setPartExplosion(amount, options) {
+      if (explosion) {
+        restoreParts(root, explosion.parts);
+        explosion = null;
+      }
+      preview.set(amount, options);
     },
     setExplodedView(amount, keys = null) {
       if (!Number.isFinite(amount) || amount < 0 || amount > 1) {
         throw new RangeError('Explosion amount must be between 0 and 1.');
       }
+      preview.reset();
       if (byKey.size < 2) return;
       if (explosion) restoreParts(root, explosion.parts);
       if (amount === 0) {
@@ -172,11 +227,12 @@ export function createThreeSurface(root, { meshKey = mesh => hierarchyKey(mesh, 
       camera.updateWorldMatrix(true, false);
       ray.setFromCamera(ndc, camera);
       ray.layers.mask = camera.layers.mask;
-      const meshes = [...byKey.values()].filter(visible);
+      const meshes = [...byKey.values()].filter(visible).flatMap(preview.objects);
       const hit = ray.intersectObjects(meshes, false)[0];
       if (!hit) return null;
 
-      const triangle = triangleAt(hit.object, hit.faceIndex);
+      const { mesh, face } = preview.sourceHit(hit.object, hit.faceIndex);
+      const triangle = triangleAt(mesh, face);
       const local = hit.object.worldToLocal(hit.point.clone());
       const weights = triangle.getBarycoord(local, new Vector3());
       if (!weights) return null;
@@ -186,8 +242,8 @@ export function createThreeSurface(root, { meshKey = mesh => hierarchyKey(mesh, 
         .applyNormalMatrix(normalMatrix.getNormalMatrix(hit.object.matrixWorld));
 
       return {
-        mesh: byMesh.get(hit.object),
-        triangle: hit.faceIndex,
+        mesh: byMesh.get(mesh),
+        triangle: face,
         weights: components.map(value => value / total),
         normalSign: normal.dot(ray.ray.direction) > 0 ? -1 : 1
       };
@@ -195,15 +251,19 @@ export function createThreeSurface(root, { meshKey = mesh => hierarchyKey(mesh, 
     resolve({ mesh: key, triangle: index, weights, normalSign }) {
       const mesh = byKey.get(key);
       if (!mesh) throw new RangeError(`Mesh "${key}" is absent from this model.`);
-      mesh.updateWorldMatrix(true, false);
+      const displayMesh = preview.surfaceObject(mesh, index);
+      displayMesh.updateWorldMatrix(true, false);
       const triangle = triangleAt(mesh, index);
       const point = new Vector3()
         .addScaledVector(triangle.a, weights[0])
         .addScaledVector(triangle.b, weights[1])
         .addScaledVector(triangle.c, weights[2]);
-      const normal = triangle.getNormal(new Vector3()).multiplyScalar(normalSign)
-        .applyNormalMatrix(normalMatrix.getNormalMatrix(mesh.matrixWorld));
-      return { point: mesh.localToWorld(point), normal, mesh };
+      if (!winding.has(mesh.geometry)) winding.set(mesh.geometry, closedTriangleSigns(mesh.geometry, topologyFor(mesh.geometry)));
+      // A closed shell has an outside. For open surfaces, keep the saved side of the triangle.
+      const sign = winding.get(mesh.geometry)[index] || normalSign;
+      const normal = triangle.getNormal(new Vector3()).multiplyScalar(sign)
+        .applyNormalMatrix(normalMatrix.getNormalMatrix(displayMesh.matrixWorld));
+      return { point: displayMesh.localToWorld(point), normal, mesh, displayMesh };
     }
   };
 }
