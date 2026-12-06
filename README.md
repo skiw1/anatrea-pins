@@ -8,7 +8,7 @@ Place a pin on a 3D landmark or paint a named area on a model. Give each annotat
 
 [![Watch the editor, test and progress walkthrough](./walkthrough-preview.jpg)](https://skiw1.github.io/anatrea-pins/#walkthrough)
 
-[Watch the 20-second walkthrough](https://skiw1.github.io/anatrea-pins/#walkthrough). Rotate a bearing, separate its parts, answer a timed question and reopen the saved results. The final clip shows the same kind of exercise in Anatrea’s anatomy atlas. The [earlier recording](https://github.com/user-attachments/assets/d470bd3e-1941-444a-b552-42b9edf7936e) remains available.
+[Watch the 20-second walkthrough](https://skiw1.github.io/anatrea-pins/#walkthrough). Rotate a bearing, separate its parts, answer a timed question and reopen the saved results. The final clip shows the same kind of exercise in Anatrea’s anatomy atlas. The [earlier recording](https://raw.githubusercontent.com/skiw1/anatrea-pins/43c66823a26723012a1cbc5bef6cb092ed6681a2/anatrea-in-practice.mp4) remains available.
 
 Models shown in the video: [Open3DModel](https://ana3d.app/en/atlas/o3d-lower-limb/) (Jan Kooloos, Eungyeol Lee et al.) and [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) (Gauthier Kervyn and contributors, based on BodyParts3D), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
